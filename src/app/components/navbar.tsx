@@ -66,11 +66,11 @@ function Navbar() {
           >
             Home
           </Link>
-          <Link
-            href="/services"
-            aria-current={pathname === "/services" ? "page" : undefined}
+                   <Link
+            href="/browse-services"
+            aria-current={pathname === "/browse-services" ? "page" : undefined}
             className={`rounded-full px-3 py-1.5 transition-colors hover:text-primary-hover ${
-              pathname === "/services"
+              pathname === "/browse-services"
                 ? "bg-card text-foreground shadow-sm"
                 : "text-muted-foreground"
             }`}
