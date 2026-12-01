@@ -11,7 +11,8 @@ export const createService = async (data: ServiceInput & { vendorEmail: string }
         body: JSON.stringify(data),
     });
     if (!res.ok) {
-        throw new Error("Could not add service");
+        const errorData = await res.json().catch(() => null);
+        throw new Error(errorData?.message || "Could not add service");
     }
     return res.json();
 }

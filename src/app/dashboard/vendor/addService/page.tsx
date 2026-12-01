@@ -144,7 +144,6 @@ export default function AddServicePage() {
       return
     }
 
-
     setIsSubmitting(true)
 
     let imageUrl: string
@@ -177,13 +176,26 @@ export default function AddServicePage() {
       })
       router.push("/dashboard/vendor/services")
     } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again."
+
+      // ফ্রি প্ল্যানের ৩টার সীমা পার হলে Subscription পেজে পাঠানো
+      if (message.includes("Free plan allows")) {
+        toast.add({
+          type: "error",
+          title: "Service limit reached",
+          description: "Upgrade to Premium to add more than 3 services.",
+        })
+        router.push("/dashboard/vendor/subscription?upgrade=1")
+        return
+      }
+
       toast.add({
         type: "error",
         title: "Could not add service",
-        description:
-          error instanceof Error
-            ? error.message
-            : "Something went wrong. Please try again.",
+        description: message,
       })
     } finally {
       setIsSubmitting(false)
