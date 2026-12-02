@@ -22,3 +22,22 @@ export const createBooking = async (data: BookingInput) => {
     }
     return result;
 }
+
+export const updateBookingStatus = async (
+    id: string,
+    status: "accepted" | "rejected",
+    vendorEmail: string
+) => {
+    const res = await fetch(`${BASE_URL}/bookings/${id}`, {
+        method: "PATCH",
+        headers: {
+            'content-type': 'application/json',
+        },
+        body: JSON.stringify({ status, vendorEmail }),
+    });
+    const result = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(result?.message ?? "Could not update booking");
+    }
+    return result;
+}

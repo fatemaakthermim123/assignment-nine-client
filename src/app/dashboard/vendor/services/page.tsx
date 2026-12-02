@@ -2,8 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from "react"
 import Link from "next/link"
-import { MapPin, Pencil, Trash2 } from "lucide-react"
 
+import { CalendarCheck, MapPin, Pencil, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
@@ -211,6 +211,21 @@ export default function MyServicesPage() {
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
+                      {/* বুকিং রিকোয়েস্ট দেখার বাটন */}
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label="View booking requests"
+                        title="Booking requests"
+                        nativeButton={false}
+                        render={
+                          <Link
+                            href={`/dashboard/vendor/services/${service._id}/bookings`}
+                          />
+                        }
+                      >
+                        <CalendarCheck />
+                      </Button>
                       <Button
                         variant={editing ? "secondary" : "outline"}
                         size="icon"

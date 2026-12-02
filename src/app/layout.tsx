@@ -4,6 +4,7 @@ import { Geist_Mono, Playfair_Display, Poppins } from "next/font/google";
 import { Toaster } from "@/components/ui/toast";
 import "./globals.css";
 import { Navbar } from "./components/navbar";
+import { Suspense } from "react";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -34,7 +35,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
          {/* <SiteHeader />  */}
-        <Navbar></Navbar>
+       <Suspense fallback='Loading.....'>
+         <Navbar></Navbar>
+       </Suspense>
         {children}
         <Toaster />
       </body>
