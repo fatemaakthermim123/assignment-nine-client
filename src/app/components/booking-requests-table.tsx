@@ -44,6 +44,8 @@ export function BookingRequestsTable({
         description:
           error instanceof Error ? error.message : "Something went wrong.",
       })
+      // ইতিমধ্যে প্রসেস হয়ে থাকলে তালিকা নতুন করে আনা
+      router.refresh()
     } finally {
       setBusyId(null)
     }
@@ -55,6 +57,7 @@ export function BookingRequestsTable({
         <thead className="bg-muted text-foreground">
           <tr>
             <th className="px-4 py-3">Customer</th>
+            <th className="px-4 py-3">Service</th>
             <th className="px-4 py-3">Event date</th>
             <th className="px-4 py-3">Event location</th>
             <th className="px-4 py-3">Message</th>
@@ -71,6 +74,19 @@ export function BookingRequestsTable({
                   {booking.customerEmail}
                 </p>
               </td>
+              <td className="px-4 py-3">
+                <div className="flex items-center gap-3">
+                  {booking.serviceImage && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={booking.serviceImage}
+                      alt={booking.serviceName}
+                      className="size-10 shrink-0 rounded-md border border-border object-cover"
+                    />
+                  )}
+                  <span className="font-medium">{booking.serviceName}</span>
+                </div>
+              </td>
               <td className="whitespace-nowrap px-4 py-3">{booking.eventDate}</td>
               <td className="px-4 py-3">{booking.eventLocation}</td>
               <td className="max-w-[240px] px-4 py-3 text-muted-foreground">
@@ -84,6 +100,7 @@ export function BookingRequestsTable({
                 </span>
               </td>
               <td className="px-4 py-3">
+                {/* শুধু pending রিকোয়েস্টে বাটন দেখায় */}
                 {booking.status === "pending" ? (
                   <div className="flex gap-2">
                     <Button
