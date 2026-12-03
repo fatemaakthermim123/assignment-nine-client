@@ -29,7 +29,9 @@ export function BookingRequestsTable({
   async function handleStatus(id: string, status: "accepted" | "rejected") {
     setBusyId(id)
     try {
-      await updateBookingStatus(id, status, vendorEmail)
+      const result = await updateBookingStatus(id, status, vendorEmail)
+      if (result.error) throw new Error(result.error)
+
       toast.add({
         type: "success",
         title: status === "accepted" ? "Booking accepted" : "Booking rejected",

@@ -159,7 +159,7 @@ export default function AddServicePage() {
     }
 
     try {
-      await createService({
+      const result = await createService({
         serviceName: formData.serviceName.trim(),
         category: formData.category,
         description: formData.description.trim(),
@@ -168,6 +168,7 @@ export default function AddServicePage() {
         images: [imageUrl],
         vendorEmail,
       })
+      if (result.error) throw new Error(result.error)
 
       toast.add({
         type: "success",

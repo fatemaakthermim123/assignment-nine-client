@@ -1,3 +1,7 @@
+"use server"
+
+import { authFetch } from "@/lib/core/server"
+
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 
 export type BookingStatus = "pending" | "accepted" | "rejected" | "cancelled"
@@ -20,11 +24,8 @@ export type Booking = {
     createdAt: string
 }
 
-// GET /bookings?customerEmail=...
 export const getBookings = async (query = ""): Promise<Booking[]> => {
-    const res = await fetch(`${BASE_URL}/bookings?${query}`, {
-        cache: "no-store",
-    });
+    const res = await authFetch(`${BASE_URL}/bookings?${query}`);
     if (!res.ok) {
         throw new Error("Could not load bookings");
     }

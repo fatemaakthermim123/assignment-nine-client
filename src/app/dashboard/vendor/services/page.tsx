@@ -12,12 +12,12 @@ import { toast } from "@/components/ui/toast"
 import { DeleteServiceDialog } from "@/app/components/delete-dialog"
 
 import { authClient } from "@/lib/auth-client"
+import { SERVICE_CATEGORIES, type Service } from "@/lib/api/service"
 import {
-  SERVICE_CATEGORIES,
+  deleteService,
   getServices,
-  type Service,
-} from "@/lib/api/service"
-import { deleteService, updateService } from "@/lib/actions/service"
+  updateService,
+} from "@/lib/actions/service"
 
 const STATUS_STYLES: Record<Service["status"], string> = {
   pending: "bg-accent/30 text-foreground",
@@ -57,7 +57,7 @@ export default function MyServicesPage() {
     if (!email) return
 
     let ignore = false
-    getServices(email)
+    getServices()
       .then((data) => {
         if (!ignore) setServices(data)
       })
@@ -102,13 +102,15 @@ export default function MyServicesPage() {
 
     setBusyId(id)
     try {
-      await updateService(id, {
+      const result = await updateService(id, {
         serviceName: editForm.serviceName.trim(),
         category: editForm.category,
         description: editForm.description.trim(),
         price,
         location: editForm.location.trim(),
       })
+      if (result.error) throw new Error(result.error)
+
       toast.add({ type: "success", title: "Service updated" })
       setEditingId(null)
       setReloadKey((key) => key + 1)
@@ -126,7 +128,9 @@ export default function MyServicesPage() {
   async function handleDelete(service: Service) {
     setBusyId(service._id)
     try {
-      await deleteService(service._id)
+      const result = await deleteService(service._id)
+      if (result.error) throw new Error(result.error)
+
       toast.add({ type: "success", title: "Service deleted" })
       setDeleteTarget(null)
       setReloadKey((key) => key + 1)
@@ -211,7 +215,6 @@ export default function MyServicesPage() {
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
-                      {/* বুকিং রিকোয়েস্ট দেখার বাটন */}
                       <Button
                         variant="outline"
                         size="icon"

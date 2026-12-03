@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { BookingRequestsTable } from "@/app/components/booking-requests-table"
 
 import { getSession } from "@/lib/core/server"
-import { getServices } from "@/lib/api/service"
+import { getServices } from "@/lib/actions/service"
 import { getBookings, type Booking } from "@/lib/api/booking"
 
 // লগইন কুকি পড়তে হয়, তাই পেজটা প্রতি রিকোয়েস্টে সার্ভারে বানানো হবে
@@ -24,7 +24,7 @@ export default async function ServiceBookingsPage({
   if (!email) notFound()
 
   // ভেন্ডরের নিজের সার্ভিসের ভিতর থেকে খোঁজা হচ্ছে, তাই অন্যের সার্ভিস খোলা যাবে না
-  const services = await getServices(email)
+  const services = await getServices()
   const service = services.find((s) => s._id === id)
   if (!service) notFound()
 

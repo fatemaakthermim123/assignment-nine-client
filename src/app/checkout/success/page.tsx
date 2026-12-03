@@ -1,13 +1,24 @@
 import { redirect, notFound } from "next/navigation"
+import { connection } from "next/server"
 import Link from "next/link"
+
 import { stripe } from "@/lib/stripe"
+import { getSession } from "@/lib/core/server"
 import { checkoutVerify } from "@/lib/actions/payment"
+
+export const instant = false
 
 export default async function CheckoutSuccessPage({
     searchParams,
 }: {
     searchParams: Promise<{ session_id?: string }>
 }) {
+    await connection()
+
+    // লগইন না থাকলে সাইন-ইন পেজে
+    const userSession = await getSession()
+    if (!userSession) redirect("/sign-in")
+
     const { session_id } = await searchParams
 
     if (!session_id) notFound()
@@ -26,17 +37,17 @@ export default async function CheckoutSuccessPage({
     })
 
     return (
-        <main className="flex min-h-screen items-center justify-center bg-[#FFF8F3] px-4">
-            <section className="w-full max-w-md rounded-2xl bg-white p-10 text-center shadow-lg">
-                <h1 className="text-2xl font-semibold text-[#3D2431]">
+        <main className="flex min-h-screen items-center justify-center bg-background px-4">
+            <section className="w-full max-w-md rounded-2xl border border-border bg-card p-10 text-center">
+                <h1 className="text-2xl font-semibold">
                     Welcome to WedPlan Premium
                 </h1>
-                <p className="mt-4 text-[#7A6270]">
+                <p className="mt-4 text-muted-foreground">
                     Your payment of {amount} was received. You can now add unlimited services.
                 </p>
                 <Link
                     href="/dashboard/vendor/services"
-                    className="mt-8 inline-block rounded-lg bg-[#A94F6D] px-6 py-3 font-semibold text-white"
+                    className="mt-8 inline-block rounded-lg bg-primary px-6 py-3 font-semibold text-primary-foreground transition-opacity hover:opacity-90"
                 >
                     Go to My Services
                 </Link>

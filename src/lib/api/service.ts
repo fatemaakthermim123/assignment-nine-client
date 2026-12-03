@@ -37,15 +37,7 @@ export type ServiceInput = {
   images?: string[]
 }
 
-export const getServices = async (vendorEmail: string): Promise<Service[]> => {
-  const res = await fetch(
-    `${BASE_URL}/services?vendorEmail=${encodeURIComponent(vendorEmail)}`,
-  )
-  if (!res.ok) {
-    throw new Error("Could not load services")
-  }
-  return res.json()
-}
+
 
 export const getPublicServices = async (query = ""): Promise<PublicService[]> => {
   const res = await fetch(`${BASE_URL}/browse-services?${query}`, {

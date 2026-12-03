@@ -1,42 +1,41 @@
-import type { ServiceInput } from "@/lib/api/service"
+"use server"
+
+import type { Service, ServiceInput } from "@/lib/api/service"
+import { authFetch, protectedMutation } from "@/lib/core/server"
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 
-export const createService = async (data: ServiceInput & { vendorEmail: string }) => {
-    const res = await fetch(`${BASE_URL}/services`, {
-        method: "POST",
-        headers: {
-            'content-type': 'application/json',
-        },
-        body: JSON.stringify(data),
-    });
+export const getServices = async (): Promise<Service[]> => {
+    const res = await authFetch(`${BASE_URL}/services`);
     if (!res.ok) {
-        const errorData = await res.json().catch(() => null);
-        throw new Error(errorData?.message || "Could not add service");
+        throw new Error("Could not load services");
     }
     return res.json();
+}
+
+export const createService = async (data: ServiceInput & { vendorEmail: string }) => {
+    const res = await protectedMutation(`${BASE_URL}/services`, "POST", data);
+    const result = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        return { error: result?.message || "Could not add service" };
+    }
+    return result;
 }
 
 export const updateService = async (id: string, data: ServiceInput) => {
-    const res = await fetch(`${BASE_URL}/services/${id}`, {
-        method: "PATCH",
-        headers: {
-            'content-type': 'application/json',
-        },
-        body: JSON.stringify(data),
-    });
+    const res = await protectedMutation(`${BASE_URL}/services/${id}`, "PATCH", data);
+    const result = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new Error("Could not update service");
+        return { error: result?.message || "Could not update service" };
     }
-    return res.json();
+    return result;
 }
 
 export const deleteService = async (id: string) => {
-    const res = await fetch(`${BASE_URL}/services/${id}`, {
-        method: 'DELETE'
-    });
+    const res = await protectedMutation(`${BASE_URL}/services/${id}`, "DELETE");
+    const result = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new Error("Could not delete service");
+        return { error: result?.message || "Could not delete service" };
     }
-    return res.json();
+    return result;
 }
