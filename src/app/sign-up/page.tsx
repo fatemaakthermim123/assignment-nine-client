@@ -189,16 +189,20 @@ export default function RegisterPage() {
     router.replace("/")
     router.refresh()
   }
+async function handleGoogleRegister() {
+  console.log("Register with Google")
 
-  function handleGoogleRegister() {
-    // TODO: implement registration with Google here.
-    console.log("Register with Google")
-    toast.add({
-      type: "info",
-      title: "Google sign-up",
-      description: "Google registration is not implemented yet.",
-    })
-  }
+  toast.add({
+    type: "info",
+    title: "Google sign-up",
+    description: "Redirecting to Google registration...",
+  })
+
+  await authClient.signIn.social({
+    provider: "google",
+    callbackURL: "/",
+  })
+}
 
   return (
     <div className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
@@ -464,3 +468,16 @@ export default function RegisterPage() {
     </div>
   )
 }
+
+
+
+
+
+
+
+
+
+
+
+
+

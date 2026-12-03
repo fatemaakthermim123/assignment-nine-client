@@ -83,15 +83,20 @@ export default function LoginPage() {
     router.refresh()
   }
 
-  function handleGoogleLogin() {
-    // TODO: implement login with Google here.
-    console.log("Login with Google")
-    toast.add({
-      type: "info",
-      title: "Google sign-in",
-      description: "Google sign-in is not implemented yet.",
-    })
-  }
+ async function handleGoogleLogin() {
+  console.log("Register with Google")
+
+  toast.add({
+    type: "info",
+    title: "Google sign-up",
+    description: "Redirecting to Google registration...",
+  })
+
+  await authClient.signIn.social({
+    provider: "google",
+    callbackURL: "/",
+  })
+}
 
   return (
     <div className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
@@ -196,3 +201,24 @@ export default function LoginPage() {
     </div>
   )
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

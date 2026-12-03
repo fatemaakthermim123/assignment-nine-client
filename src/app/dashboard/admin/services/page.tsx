@@ -1,30 +1,22 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { AdminServicesTable } from "@/app/components/admin-services-table"
+import { getAllServices } from "@/lib/actions/service"
 
-export default function ManageServicesPage() {
+// অ্যাডমিনের কুকি পড়তে হয়, তাই পেজটা প্রতি রিকোয়েস্টে সার্ভারে বানানো হবে
+export const instant = false
+
+export default async function AdminServicesPage() {
+  const services = await getAllServices()
+
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-semibold">Manage Services</h1>
         <p className="text-muted-foreground">
-          Review and manage all listed services.
+          Review, approve, reject, and remove services submitted by vendors.
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Manage Services</CardTitle>
-          <CardDescription>All services will appear here.</CardDescription>
-        </CardHeader>
-        <CardContent className="text-sm text-muted-foreground">
-          Content coming soon.
-        </CardContent>
-      </Card>
+      <AdminServicesTable services={services} />
     </div>
   )
 }

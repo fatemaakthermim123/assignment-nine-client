@@ -35,4 +35,12 @@ plugins: [
     admin({ defaultRole: "customer" }),
     jwt(),
 ],
+
+
+ account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+    },
+  },
 });
