@@ -32,7 +32,7 @@ function Banner() {
           size="lg"
           className="mt-8 h-11 px-10 text-base sm:h-12"
           nativeButton={false}
-          render={<Link href="/services" />}
+          render={<Link href="/browse-services" />}
         >
           Explore Wedding Services
         </Button>

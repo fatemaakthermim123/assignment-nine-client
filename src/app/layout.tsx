@@ -6,6 +6,9 @@ import "./globals.css";
 import { Navbar } from "./components/navbar";
 import { Suspense } from "react";
 
+import { FooterGate } from "@/app/components/footer-gate"
+
+
 const poppins = Poppins({
   variable: "--font-poppins",
   subsets: ["latin"],
@@ -39,6 +42,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
          <Navbar></Navbar>
        </Suspense>
         {children}
+        <Suspense fallback={null}>
+  <FooterGate />
+</Suspense>
         <Toaster />
       </body>
     </html>
