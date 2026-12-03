@@ -1,14 +1,18 @@
 // Service Details: লগইন করা ব্যবহারকারীর জন্য। সার্ভার কম্পোনেন্ট:
-// URL থেকে id নিয়ে সার্ভার থেকে সার্ভিস আনে, না পেলে notFound দেখায়।
+// লগইন না থাকলে Sign In এ পাঠায়, URL থেকে id নিয়ে সার্ভার থেকে সার্ভিস আনে, না পেলে notFound দেখায়।
 
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { ArrowLeft, MapPin, Tag, Wallet } from "lucide-react"
 
 
 import { ServiceGallery } from "@/app/components/service-gallery"
 import { ServiceBookingCard } from "@/app/components/service-booking-card"
-import { getPublicServiceById } from "@/lib/api/service"
+import { getSession } from "@/lib/core/server"
+import { getServiceById } from "@/lib/actions/service"
+
+// লগইন কুকি পড়তে হয়, তাই পেজ প্রতি রিকোয়েস্টে সার্ভারে বানানো হবে
+export const instant = false
 
 export default async function ServiceDetailsPage({
   params,
@@ -16,7 +20,14 @@ export default async function ServiceDetailsPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const service = await getPublicServiceById(id)
+
+  // লগইন না থাকলে Sign In পেজে পাঠানো
+  const userSession = await getSession()
+  if (!userSession) {
+    redirect(`/sign-in?redirectTo=/browse-services/${id}`)
+  }
+
+  const service = await getServiceById(id)
 
   if (!service) notFound()
 

@@ -45,19 +45,21 @@ export function ServiceBookingCard({ service }: { service: PublicService }) {
 
     // লগইন না থাকলে Sign In পেজে পাঠায়
     if (!user?.email) {
-      router.push(`/sign-in?redirectTo=/services/${service._id}`)
+      router.push(`/sign-in?redirectTo=/browse-services/${service._id}`)
       return
     }
 
     setSubmitting(true)
     try {
-      await createBooking({
+      const result = await createBooking({
         serviceId: service._id,
         customerEmail: user.email,
         eventDate: formData.eventDate,
-        eventLocation: formData.eventLocation.trim(),
-        message: formData.message.trim(),
+        eventLocation: formData.eventLocation,
+        message: formData.message,
       })
+      if (result.error) throw new Error(result.error)
+
       toast.add({
         type: "success",
         title: "Booking request sent",

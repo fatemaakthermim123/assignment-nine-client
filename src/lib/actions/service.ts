@@ -1,6 +1,6 @@
 "use server"
 
-import type { Service, ServiceInput } from "@/lib/api/service"
+import type { PublicService, Service, ServiceInput } from "@/lib/api/service"
 import { authFetch, protectedMutation } from "@/lib/core/server"
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
@@ -9,6 +9,17 @@ export const getServices = async (): Promise<Service[]> => {
     const res = await authFetch(`${BASE_URL}/services`);
     if (!res.ok) {
         throw new Error("Could not load services");
+    }
+    return res.json();
+}
+
+export const getServiceById = async (id: string): Promise<PublicService | null> => {
+    const res = await authFetch(`${BASE_URL}/browse-services/${id}`);
+    if (res.status === 404) {
+        return null;
+    }
+    if (!res.ok) {
+        throw new Error("Could not load service");
     }
     return res.json();
 }
