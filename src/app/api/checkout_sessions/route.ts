@@ -9,6 +9,12 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Please sign in first' }, { status: 401 })
     }
 
+    // শুধু ভেন্ডর Premium কিনতে পারবে
+    const role = (userSession.user as { role?: string | null }).role
+    if (role !== 'vendor') {
+        return NextResponse.json({ error: 'Only vendors can upgrade to Premium' }, { status: 403 })
+    }
+
     try {
         const origin = request.nextUrl.origin
 
@@ -25,7 +31,7 @@ export async function POST(request: NextRequest) {
                 vendorId: userSession.user.id,
             },
             success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-            cancel_url: `${origin}/dashboard/vendor/subscription?canceled=1`,
+            cancel_url: `${origin}/checkout/cancel`,
         })
 
         return NextResponse.redirect(session.url as string, 303)
