@@ -48,9 +48,24 @@ function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
   )
 }
 
-export default function LoginPage() {
+// Service Details থেকে আসা redirectTo নিরাপদ হলে সেটা, নইলে /dashboard
+// (/dashboard রোল দেখে নিজে ঠিক ড্যাশবোর্ডে পাঠায়)
+function getRedirectTarget() {
+  const redirectTo = new URLSearchParams(window.location.search).get(
+    "redirectTo",
+  )
+
+  if (redirectTo && redirectTo.startsWith("/") && !redirectTo.startsWith("//")) {
+    return redirectTo
+  }
+  return "/dashboard"
+}
+
+export default function SignInPage() {
   const router = useRouter()
+
   const [showPassword, setShowPassword] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -58,6 +73,7 @@ export default function LoginPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setIsSubmitting(true)
 
     const { error } = await authClient.signIn.email({
       email: formData.email,
@@ -65,9 +81,10 @@ export default function LoginPage() {
     })
 
     if (error) {
+      setIsSubmitting(false)
       toast.add({
         type: "error",
-        title: "Login failed",
+        title: "Sign-in failed",
         description: error.message ?? "Invalid email or password.",
       })
       return
@@ -75,128 +92,137 @@ export default function LoginPage() {
 
     toast.add({
       type: "success",
-      title: "Welcome back!",
-      description: "You have signed in successfully.",
+      title: "Signed in",
+      description: "Welcome back!",
     })
-    console.log("Sign-in successful — redirecting to home")
-    router.replace("/")
+
+    router.replace(getRedirectTarget())
     router.refresh()
   }
 
- async function handleGoogleLogin() {
-  console.log("Register with Google")
+  async function handleGoogleSignIn() {
+    toast.add({
+      type: "info",
+      title: "Google sign-in",
+      description: "Redirecting to Google...",
+    })
 
-  toast.add({
-    type: "info",
-    title: "Google sign-up",
-    description: "Redirecting to Google registration...",
-  })
-
-  await authClient.signIn.social({
-    provider: "google",
-    callbackURL: "/",
-  })
-}
+    await authClient.signIn.social({
+      provider: "google",
+      callbackURL: getRedirectTarget(),
+    })
+  }
 
   return (
     <div className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
       <div className="grid w-full max-w-md gap-4">
-      <Card className="w-full">
-        <CardHeader>          <CardTitle className="font-heading">Welcome Back to WedPlan</CardTitle>
-          <CardDescription>
-            Sign in to continue planning your perfect day.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
-              <InputGroup className="bg-card">
-                <InputGroupInput
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  className="text-foreground"
-                  value={formData.email}
-                  onChange={(event) =>
-                    setFormData((data) => ({
-                      ...data,
-                      email: event.target.value,
-                    }))
-                  }
-                  required
-                />
-              </InputGroup>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="password">Password</Label>
-              <InputGroup className="bg-card">
-                <InputGroupInput
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  placeholder="Your password"
-                  className="text-foreground"
-                  value={formData.password}
-                  onChange={(event) =>
-                    setFormData((data) => ({
-                      ...data,
-                      password: event.target.value,
-                    }))
-                  }
-                  required
-                />
-                <InputGroupAddon align="inline-end">
-                  <InputGroupButton
-                    variant="ghost"
-                    size="icon-xs"
-                    className="bg-card text-foreground hover:bg-card hover:text-primary"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    onClick={() => setShowPassword((visible) => !visible)}
-                  >
-                    {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-                  </InputGroupButton>
-                </InputGroupAddon>
-              </InputGroup>
-            </div>
-            <Button type="submit" className="w-full">
-              Login
-            </Button>
+        <Card className="w-full">
+          <CardHeader>
+            <CardTitle className="font-heading">Welcome Back</CardTitle>
 
-            <div className="relative my-1">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-border" />
+            <CardDescription>
+              Sign in to continue planning your perfect day.
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent>
+            <form onSubmit={handleSubmit} className="grid gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="email">Email</Label>
+
+                <InputGroup className="bg-card">
+                  <InputGroupInput
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    className="text-foreground"
+                    value={formData.email}
+                    onChange={(event) =>
+                      setFormData((data) => ({
+                        ...data,
+                        email: event.target.value,
+                      }))
+                    }
+                    required
+                  />
+                </InputGroup>
               </div>
-              <div className="relative flex justify-center">
-                <span className="bg-card px-2 text-xs text-muted-foreground">
-                  or continue with
-                </span>
+
+              <div className="grid gap-2">
+                <Label htmlFor="password">Password</Label>
+
+                <InputGroup className="bg-card">
+                  <InputGroupInput
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    placeholder="Your password"
+                    className="text-foreground"
+                    value={formData.password}
+                    onChange={(event) =>
+                      setFormData((data) => ({
+                        ...data,
+                        password: event.target.value,
+                      }))
+                    }
+                    required
+                  />
+
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton
+                      variant="ghost"
+                      size="icon-xs"
+                      className="bg-card text-foreground hover:bg-card hover:text-primary"
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
+                      onClick={() => setShowPassword((visible) => !visible)}
+                    >
+                      {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                </InputGroup>
               </div>
-            </div>
 
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={handleGoogleLogin}
-            >
-              <GoogleIcon className="size-4" />
-              Login with Google
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+              <Button type="submit" className="w-full" disabled={isSubmitting}>
+                {isSubmitting ? "Signing in…" : "Sign In"}
+              </Button>
 
-      <p className="text-center text-sm text-muted-foreground">
-        Don&apos;t have an account?{" "}
-        <Link
-          href="/sign-up"
-          className="font-medium text-primary hover:text-primary-hover"
-        >
-          Sign up
-        </Link>
-      </p>
+              <div className="relative my-1">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-border" />
+                </div>
+
+                <div className="relative flex justify-center">
+                  <span className="bg-card px-2 text-xs text-muted-foreground">
+                    or continue with
+                  </span>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={handleGoogleSignIn}
+              >
+                <GoogleIcon className="size-4" />
+                Sign in with Google
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        <p className="text-center text-sm text-muted-foreground">
+          New to WedPlan?{" "}
+          <Link
+            href="/sign-up"
+            className="font-medium text-primary hover:text-primary-hover"
+          >
+            Create an account
+          </Link>
+        </p>
       </div>
     </div>
   )

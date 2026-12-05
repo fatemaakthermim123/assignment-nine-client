@@ -57,45 +57,53 @@ function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
   )
 }
 
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
+
 const PASSWORD_RULES = [
   { label: "At least 6 characters", test: (value: string) => value.length >= 6 },
   { label: "One uppercase letter", test: (value: string) => /[A-Z]/.test(value) },
   { label: "One lowercase letter", test: (value: string) => /[a-z]/.test(value) },
 ]
 
-async function uploadProfileImage(file: File) {
+function uploadImageToImgbb(file: File) {
+  const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY
+  if (!apiKey) {
+    return Promise.reject(new Error("MISSING_IMGBB_API_KEY"))
+  }
+
   const body = new FormData()
   body.append("image", file)
 
-  const response = await fetch("/api/upload-image", {
+  return fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
     method: "POST",
     body,
   })
-
-  if (!response.ok) {
-    throw new Error("IMAGE_UPLOAD_FAILED")
-  }
-
-  const data = await response.json()
-  if (!data?.url) {
-    throw new Error("IMAGE_UPLOAD_FAILED")
-  }
-
-  return data.url as string
+    .then((response) => response.json())
+    .then((data) => {
+      if (!data?.data?.url) {
+        throw new Error("IMGBB_UPLOAD_FAILED")
+      }
+      return data.data.url as string
+    })
 }
 
 export default function RegisterPage() {
   const router = useRouter()
   const fileInputRef = useRef<HTMLInputElement>(null)
+
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
     confirmPassword: "",
+    businessName: "",
   })
-  const [role, setRole] = useState("customer")
+
+  const [accountType, setAccountType] = useState("customer")
   const [profileImage, setProfileImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
 
@@ -107,9 +115,28 @@ export default function RegisterPage() {
     const file = event.target.files?.[0]
     if (!file) return
 
+    if (!file.type.startsWith("image/")) {
+      toast.add({
+        type: "error",
+        title: "Invalid file",
+        description: "Please choose an image file.",
+      })
+      return
+    }
+
+    if (file.size > MAX_IMAGE_SIZE) {
+      toast.add({
+        type: "error",
+        title: "Image too large",
+        description: "Please choose an image smaller than 5MB.",
+      })
+      return
+    }
+
     if (imagePreview) {
       URL.revokeObjectURL(imagePreview)
     }
+
     setProfileImage(file)
     setImagePreview(URL.createObjectURL(file))
   }
@@ -118,8 +145,10 @@ export default function RegisterPage() {
     if (imagePreview) {
       URL.revokeObjectURL(imagePreview)
     }
+
     setProfileImage(null)
     setImagePreview(null)
+
     if (fileInputRef.current) {
       fileInputRef.current.value = ""
     }
@@ -146,10 +175,14 @@ export default function RegisterPage() {
       return
     }
 
+    setIsSubmitting(true)
+
+    // ছবি বাছাই করা থাকলে ImgBB-তে আপলোড, ব্যর্থ হলে ছবি ছাড়াই একাউন্ট হবে
     let imageUrl: string | null = null
+
     if (profileImage) {
       try {
-        imageUrl = await toast.promise(uploadProfileImage(profileImage), {
+        imageUrl = await toast.promise(uploadImageToImgbb(profileImage), {
           loading: "Uploading profile image…",
           success: "Profile image uploaded",
           error: "Image upload failed",
@@ -158,7 +191,8 @@ export default function RegisterPage() {
         toast.add({
           type: "warning",
           title: "Profile image skipped",
-          description: "Your account will be created without a profile image.",
+          description:
+            "Your account will be created without a profile image.",
         })
       }
     }
@@ -168,10 +202,13 @@ export default function RegisterPage() {
       email: formData.email,
       password: formData.password,
       image: imageUrl ?? undefined,
-      role,
+      accountType,
+      businessName:
+        accountType === "vendor" ? formData.businessName : undefined,
     })
 
     if (error) {
+      setIsSubmitting(false)
       toast.add({
         type: "error",
         title: "Sign-up failed",
@@ -185,24 +222,26 @@ export default function RegisterPage() {
       title: "Account created!",
       description: "Welcome aboard.",
     })
-    console.log("Sign-up successful — redirecting to home")
-    router.replace("/")
+
+    // রোল অনুযায়ী নিজের ড্যাশবোর্ডে
+    router.replace(
+      accountType === "vendor" ? "/dashboard/vendor" : "/dashboard/customer",
+    )
     router.refresh()
   }
-async function handleGoogleRegister() {
-  console.log("Register with Google")
 
-  toast.add({
-    type: "info",
-    title: "Google sign-up",
-    description: "Redirecting to Google registration...",
-  })
+  async function handleGoogleRegister() {
+    toast.add({
+      type: "info",
+      title: "Google sign-up",
+      description: "Redirecting to Google registration...",
+    })
 
-  await authClient.signIn.social({
-    provider: "google",
-    callbackURL: "/",
-  })
-}
+    await authClient.signIn.social({
+      provider: "google",
+      callbackURL: "/dashboard",
+    })
+  }
 
   return (
     <div className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
@@ -212,46 +251,57 @@ async function handleGoogleRegister() {
             <CardTitle className="font-heading">
               Begin Your Wedding Journey
             </CardTitle>
+
             <CardDescription>
               Join WedPlan and start planning your perfect day today.
             </CardDescription>
           </CardHeader>
+
           <CardContent>
             <form onSubmit={handleSubmit} className="grid gap-4">
               <div className="grid gap-2">
                 <Label>Account role</Label>
+
                 <RadioGroup
-                  value={role}
-                  onValueChange={(value) => setRole(value as string)}
+                  value={accountType}
+                  onValueChange={(value) => setAccountType(value)}
                   className="grid grid-cols-2 gap-2"
                 >
                   <Label
                     className={`flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm transition-colors hover:bg-muted/50 ${
-                      role === "customer"
+                      accountType === "customer"
                         ? "border-primary bg-primary/5"
                         : "border-border"
                     }`}
                   >
                     <RadioGroupItem value="customer" />
-                    <UserIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+                    <UserIcon
+                      className="size-4 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                     Customer
                   </Label>
+
                   <Label
                     className={`flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm transition-colors hover:bg-muted/50 ${
-                      role === "vendor"
+                      accountType === "vendor"
                         ? "border-primary bg-primary/5"
                         : "border-border"
                     }`}
                   >
                     <RadioGroupItem value="vendor" />
-                    <StoreIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+                    <StoreIcon
+                      className="size-4 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                     Vendor
                   </Label>
                 </RadioGroup>
-                {/* TODO: role-specific logic (vendor vs customer) will be handled later. */}
               </div>
+
               <div className="grid gap-2">
                 <Label htmlFor="name">Full name</Label>
+
                 <InputGroup className="bg-card">
                   <InputGroupInput
                     id="name"
@@ -270,8 +320,33 @@ async function handleGoogleRegister() {
                   />
                 </InputGroup>
               </div>
+
+              {/* শুধু ভেন্ডর বাছলে এই ঘর আসে */}
+              {accountType === "vendor" && (
+                <div className="grid gap-2">
+                  <Label htmlFor="businessName">Business name (optional)</Label>
+
+                  <InputGroup className="bg-card">
+                    <InputGroupInput
+                      id="businessName"
+                      type="text"
+                      placeholder="e.g. Royal Events"
+                      className="text-foreground"
+                      value={formData.businessName}
+                      onChange={(event) =>
+                        setFormData((data) => ({
+                          ...data,
+                          businessName: event.target.value,
+                        }))
+                      }
+                    />
+                  </InputGroup>
+                </div>
+              )}
+
               <div className="grid gap-2">
                 <Label htmlFor="email">Email</Label>
+
                 <InputGroup className="bg-card">
                   <InputGroupInput
                     id="email"
@@ -290,8 +365,10 @@ async function handleGoogleRegister() {
                   />
                 </InputGroup>
               </div>
+
               <div className="grid gap-2">
                 <Label htmlFor="password">Password</Label>
+
                 <InputGroup className="bg-card">
                   <InputGroupInput
                     id="password"
@@ -308,21 +385,28 @@ async function handleGoogleRegister() {
                     }
                     required
                   />
+
                   <InputGroupAddon align="inline-end">
                     <InputGroupButton
                       variant="ghost"
                       size="icon-xs"
                       className="bg-card text-foreground hover:bg-card hover:text-primary"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                      onClick={() => setShowPassword((visible) => !visible)}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
+                      onClick={() =>
+                        setShowPassword((visible) => !visible)
+                      }
                     >
                       {showPassword ? <EyeOffIcon /> : <EyeIcon />}
                     </InputGroupButton>
                   </InputGroupAddon>
                 </InputGroup>
+
                 <ul className="grid gap-1 text-xs">
                   {PASSWORD_RULES.map((rule) => {
                     const met = rule.test(formData.password)
+
                     return (
                       <li
                         key={rule.label}
@@ -331,18 +415,27 @@ async function handleGoogleRegister() {
                         }`}
                       >
                         {met ? (
-                          <CheckIcon className="size-3.5" aria-hidden="true" />
+                          <CheckIcon
+                            className="size-3.5"
+                            aria-hidden="true"
+                          />
                         ) : (
-                          <XIcon className="size-3.5" aria-hidden="true" />
+                          <XIcon
+                            className="size-3.5"
+                            aria-hidden="true"
+                          />
                         )}
+
                         {rule.label}
                       </li>
                     )
                   })}
                 </ul>
               </div>
+
               <div className="grid gap-2">
                 <Label htmlFor="confirm-password">Confirm password</Label>
+
                 <InputGroup className="bg-card">
                   <InputGroupInput
                     id="confirm-password"
@@ -359,6 +452,7 @@ async function handleGoogleRegister() {
                     }
                     required
                   />
+
                   <InputGroupAddon align="inline-end">
                     <InputGroupButton
                       variant="ghost"
@@ -379,6 +473,7 @@ async function handleGoogleRegister() {
 
               <div className="grid gap-2">
                 <Label>Profile image (optional)</Label>
+
                 <div className="flex items-center gap-3">
                   {imagePreview ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -392,6 +487,7 @@ async function handleGoogleRegister() {
                       <ImageIcon className="size-5" aria-hidden="true" />
                     </span>
                   )}
+
                   <div className="flex flex-1 flex-wrap items-center gap-2">
                     <Button
                       type="button"
@@ -401,6 +497,7 @@ async function handleGoogleRegister() {
                     >
                       Choose file
                     </Button>
+
                     {profileImage && (
                       <Button
                         type="button"
@@ -412,6 +509,7 @@ async function handleGoogleRegister() {
                       </Button>
                     )}
                   </div>
+
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -420,6 +518,7 @@ async function handleGoogleRegister() {
                     onChange={handleImageChange}
                   />
                 </div>
+
                 {profileImage && (
                   <p className="truncate text-xs text-muted-foreground">
                     {profileImage.name}
@@ -427,14 +526,15 @@ async function handleGoogleRegister() {
                 )}
               </div>
 
-              <Button type="submit" className="w-full">
-                Register
+              <Button type="submit" className="w-full" disabled={isSubmitting}>
+                {isSubmitting ? "Creating account…" : "Register"}
               </Button>
 
               <div className="relative my-1">
                 <div className="absolute inset-0 flex items-center">
                   <span className="w-full border-t border-border" />
                 </div>
+
                 <div className="relative flex justify-center">
                   <span className="bg-card px-2 text-xs text-muted-foreground">
                     or continue with
@@ -468,6 +568,9 @@ async function handleGoogleRegister() {
     </div>
   )
 }
+
+
+
 
 
 
